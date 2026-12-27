@@ -48,6 +48,17 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     )
 
 
+@app.get("/", tags=["System"])
+def root():
+    return {
+        "name": settings.app_name,
+        "version": settings.app_version,
+        "status": "ok",
+        "health": "/api/health",
+        "docs": "/docs",
+    }
+
+
 @app.get("/api/health", response_model=HealthResponse, tags=["System"])
 def health_check():
     dialect = settings.database_url.split(":", 1)[0].split("+", 1)[0]
