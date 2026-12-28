@@ -7,7 +7,17 @@ import type {
 } from '../types';
 import { getAuthToken, getClientId } from './storage';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const DEFAULT_DEV_API_BASE = 'http://localhost:8000';
+const DEFAULT_PROD_API_BASE = 'https://smart-summarizer-tuvl.onrender.com';
+
+function normalizeApiBase(raw: string | undefined): string {
+  const cleaned = (raw || '').trim().replace(/\/+$/, '');
+  return cleaned.replace(/\/api$/i, '');
+}
+
+const API_BASE =
+  normalizeApiBase(import.meta.env.VITE_API_BASE_URL) ||
+  (import.meta.env.DEV ? DEFAULT_DEV_API_BASE : DEFAULT_PROD_API_BASE);
 
 export class ApiError extends Error {
   status: number;
@@ -53,7 +63,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     response = await fetch(url, init);
   } catch {
     throw new ApiError(
-      'Unable to reach the SmartSummarizer backend. Make sure the API server is running on port 8000.',
+      import.meta.env.DEV
+        ? 'Unable to reach the SmartSummarizer backend. Make sure the API server is running on port 8000.'
+        : 'Unable to reach the SmartSummarizer backend server. It may be waking up or blocked by CORS—please wait a few seconds and try again.',
       0
     );
   }

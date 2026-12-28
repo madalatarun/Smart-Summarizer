@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./smartsummarizer.db"
 
     # CORS
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,https://smart-summarizer-inky.vercel.app"
 
     # Extraction & safety limits
     max_pdf_size_mb: int = 20
@@ -38,7 +38,7 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def gemini_configured(self) -> bool:
