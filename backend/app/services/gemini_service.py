@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from typing import List, Optional
 
 from google import genai
@@ -146,6 +147,49 @@ def _timestamp_to_seconds(ts: str) -> int:
     return 0
 
 
+FALLBACK_GEMINI_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite",
+]
+
+
+def _candidate_models(primary_model: str) -> List[str]:
+    ordered: List[str] = []
+    for m in [primary_model.strip(), *FALLBACK_GEMINI_MODELS]:
+        if m and m not in ordered:
+            ordered.append(m)
+    return ordered
+
+
+def _is_retryable_or_fallback_error(exc: Exception) -> bool:
+    err_name = type(exc).__name__.lower()
+    lower_err = str(exc).lower()
+    code = getattr(exc, "code", None)
+    if code in (404, 429, 500, 502, 503, 504):
+        return True
+    if "servererror" in err_name:
+        return True
+    return any(
+        token in lower_err
+        for token in (
+            "503",
+            "500",
+            "504",
+            "unavailable",
+            "overloaded",
+            "high demand",
+            "internal",
+            "not found",
+            "no longer available",
+            "quota",
+            "429",
+            "rate limit",
+            "resource_exhausted",
+        )
+    )
+
+
 def summarize_with_gemini(
     settings: Settings,
     source_type: SourceType,
@@ -167,29 +211,54 @@ def summarize_with_gemini(
         title_hint=title_hint,
     )
 
-    try:
-        client = genai.Client(api_key=settings.gemini_api_key.strip())
-        response = client.models.generate_content(
-            model=settings.gemini_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.2,
-                response_mime_type="application/json",
-                response_schema=GeminiStructuredSummary,
-            ),
-        )
-    except Exception as exc:
-        err_msg = str(exc)
-        lower_err = err_msg.lower()
-        if "api key" in lower_err or "api_key" in lower_err or "401" in lower_err or "permission" in lower_err:
-            raise GeminiServiceError(
-                "Invalid or unauthorized Gemini API key. Please verify GEMINI_API_KEY in backend/.env.",
-                status_code=502,
-            ) from exc
-        if "quota" in lower_err or "429" in lower_err or "rate limit" in lower_err or "resource_exhausted" in lower_err:
+    api_key = settings.gemini_api_key.strip()
+    client = genai.Client(api_key=api_key)
+    config = types.GenerateContentConfig(
+        temperature=0.2,
+        response_mime_type="application/json",
+        response_schema=GeminiStructuredSummary,
+    )
+
+    candidates = _candidate_models(settings.gemini_model)
+    response = None
+    used_model = settings.gemini_model
+    last_exc: Optional[Exception] = None
+
+    for idx, model_name in enumerate(candidates):
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=config,
+            )
+            used_model = model_name
+            break
+        except Exception as exc:
+            last_exc = exc
+            lower_err = str(exc).lower()
+            if "api key" in lower_err or "api_key" in lower_err or "401" in lower_err or "permission" in lower_err:
+                raise GeminiServiceError(
+                    "Invalid or unauthorized Gemini API key. Please verify GEMINI_API_KEY in backend environment variables.",
+                    status_code=502,
+                ) from exc
+            if idx < len(candidates) - 1 and _is_retryable_or_fallback_error(exc):
+                time.sleep(0.5)
+                continue
+            break
+
+    if response is None:
+        exc = last_exc or RuntimeError("Unknown Gemini error")
+        lower_err = str(exc).lower()
+        code = getattr(exc, "code", None)
+        if code == 429 or "quota" in lower_err or "429" in lower_err or "rate limit" in lower_err or "resource_exhausted" in lower_err:
             raise GeminiServiceError(
                 "Gemini API rate limit or quota exceeded. Please wait a moment and try again.",
                 status_code=429,
+            ) from exc
+        if code in (500, 503, 504) or "servererror" in type(exc).__name__.lower() or "unavailable" in lower_err or "overloaded" in lower_err:
+            raise GeminiServiceError(
+                "Google Gemini is temporarily experiencing high demand. Please try again in a few seconds.",
+                status_code=503,
             ) from exc
         raise GeminiServiceError(
             f"AI summarization failed ({type(exc).__name__}). Please verify your Gemini API configuration and try again.",
@@ -219,7 +288,7 @@ def summarize_with_gemini(
         fixed_timestamps.append(TimestampItem(time=item.time, seconds=secs, topic=item.topic))
     result.timestamps = fixed_timestamps
 
-    return result, settings.gemini_model
+    return result, used_model
 
 
 def compute_word_and_reading_stats(original_text: str, summary_text: str) -> dict:

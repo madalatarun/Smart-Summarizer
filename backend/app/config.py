@@ -38,7 +38,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        origins = [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        # Always allow the deployed first-party frontend even if a stale CORS_ORIGINS env var is set
+        trusted = ["https://smart-summarizer-inky.vercel.app"]
+        for origin in trusted:
+            if origin not in origins:
+                origins.append(origin)
+        return origins
 
     @property
     def gemini_configured(self) -> bool:
