@@ -5,12 +5,13 @@ import { useAuth } from '../context/AuthContext';
 interface AuthModalProps {
   open: boolean;
   mode: 'login' | 'register';
+  notice?: string | null;
   onModeChange: (mode: 'login' | 'register') => void;
   onClose: () => void;
   onSuccess: (message: string) => void;
 }
 
-export function AuthModal({ open, mode, onModeChange, onClose, onSuccess }: AuthModalProps) {
+export function AuthModal({ open, mode, notice, onModeChange, onClose, onSuccess }: AuthModalProps) {
   const { login, register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -91,7 +92,13 @@ export function AuthModal({ open, mode, onModeChange, onClose, onSuccess }: Auth
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        {notice && (
+          <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/80 px-3.5 py-2.5 text-xs font-medium text-blue-800 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-sky-300">
+            {notice}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {mode === 'register' && (
             <div>
               <label htmlFor="auth-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">

@@ -86,7 +86,7 @@ def get_current_user(
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required.",
+            detail="Please sign up or sign in to generate summaries.",
         )
     payload = _decode_token(token)
     user_id = payload.get("sub")

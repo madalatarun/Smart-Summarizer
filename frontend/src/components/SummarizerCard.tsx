@@ -5,6 +5,7 @@ import {
   FileUp,
   Globe,
   Loader2,
+  Lock,
   Sparkles,
   Type,
   X,
@@ -24,9 +25,11 @@ interface SummarizerCardProps {
   summaryLength: SummaryLength;
   onLengthChange: (len: SummaryLength) => void;
   isLoading: boolean;
+  isAuthenticated: boolean;
   progressStage: number;
   error: string | null;
   onClearError: () => void;
+  onRequireAuth: (mode: 'login' | 'register', message?: string) => void;
   onSubmit: (payload: LastInputPayload) => void;
 }
 
@@ -56,9 +59,11 @@ export function SummarizerCard({
   summaryLength,
   onLengthChange,
   isLoading,
+  isAuthenticated,
   progressStage,
   error,
   onClearError,
+  onRequireAuth,
   onSubmit,
 }: SummarizerCardProps) {
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -105,6 +110,28 @@ export function SummarizerCard({
   const handleGenerate = () => {
     setLocalError(null);
     onClearError();
+
+    if (!isAuthenticated) {
+      // If the user already entered valid content, pass it so summarization runs right after auth.
+      if (activeTab === 'youtube' && !validateYouTubeUrl(youtubeUrl)) {
+        onSubmit({ sourceType: 'youtube', youtubeUrl: youtubeUrl.trim() });
+        return;
+      }
+      if (activeTab === 'url' && !validateWebUrl(webUrl)) {
+        onSubmit({ sourceType: 'url', webUrl: webUrl.trim() });
+        return;
+      }
+      if (activeTab === 'text' && !validateTextContent(textContent)) {
+        onSubmit({ sourceType: 'text', text: textContent.trim(), textTitle: textTitle.trim() });
+        return;
+      }
+      if (activeTab === 'pdf' && !validatePdfFile(pdfFile)) {
+        onSubmit({ sourceType: 'pdf', pdfFile });
+        return;
+      }
+      onRequireAuth('register', 'Please sign up or log in to start generating AI summaries.');
+      return;
+    }
 
     if (activeTab === 'youtube') {
       const err = validateYouTubeUrl(youtubeUrl);
@@ -375,6 +402,35 @@ export function SummarizerCard({
             </div>
           )}
 
+          {/* Auth Required Banner when signed out */}
+          {!isAuthenticated && (
+            <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-blue-900/60 dark:bg-blue-950/35">
+              <div className="flex items-start gap-2.5 text-sm text-blue-900 dark:text-sky-200">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" />
+                <span>
+                  Please <strong className="font-semibold">sign up</strong> or{' '}
+                  <strong className="font-semibold">log in</strong> to generate AI summaries.
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onRequireAuth('login', 'Log in to your account to generate AI summaries.')}
+                  className="rounded-xl border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-slate-800"
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRequireAuth('register', 'Create a free account to start generating AI summaries.')}
+                  className="rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-sky-500 dark:hover:bg-sky-600"
+                >
+                  Sign Up
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Controls Row: Length Selector + Submit */}
           <div className="mt-6 flex flex-col gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-2">
@@ -414,6 +470,11 @@ export function SummarizerCard({
                 <>
                   <Loader2 className="h-5 w-5 animate-spin" />
                   <span>Summarizing...</span>
+                </>
+              ) : !isAuthenticated ? (
+                <>
+                  <Lock className="h-4 w-4" />
+                  <span>Login / Sign Up to Summarize</span>
                 </>
               ) : (
                 <>

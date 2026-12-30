@@ -4,7 +4,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session
 
-from app.auth import get_optional_user
+from app.auth import get_current_user
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.models import SummaryRecord, User
@@ -105,7 +105,7 @@ def _persist_summary(
 def summarize_youtube(
     payload: YouTubeSummarizeRequest,
     x_client_id: Optional[str] = Header(default=None),
-    user: Optional[User] = Depends(get_optional_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -154,7 +154,7 @@ def summarize_youtube(
 def summarize_url(
     payload: UrlSummarizeRequest,
     x_client_id: Optional[str] = Header(default=None),
-    user: Optional[User] = Depends(get_optional_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -189,7 +189,7 @@ def summarize_url(
 def summarize_text(
     payload: TextSummarizeRequest,
     x_client_id: Optional[str] = Header(default=None),
-    user: Optional[User] = Depends(get_optional_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -217,7 +217,7 @@ async def summarize_pdf(
     file: UploadFile = File(...),
     length: SummaryLength = Form("medium"),
     x_client_id: Optional[str] = Header(default=None),
-    user: Optional[User] = Depends(get_optional_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { AboutSection } from './components/AboutSection';
+import { AuthGatePage } from './components/AuthGatePage';
 import { AuthModal } from './components/AuthModal';
 import { FeaturesSection } from './components/FeaturesSection';
 import { Footer } from './components/Footer';
@@ -65,7 +67,7 @@ function formatSummaryForClipboard(result: SummaryResult): string {
 }
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<SourceType>('youtube');
   const [summaryLength, setSummaryLength] = useState<SummaryLength>('medium');
@@ -81,9 +83,11 @@ export default function App() {
 
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const stageTimerRef = useRef<number | null>(null);
+  const pendingSummarizeRef = useRef<{ payload: LastInputPayload; length: SummaryLength } | null>(null);
 
   const pushToast = useCallback((type: ToastMessage['type'], message: string) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -104,8 +108,15 @@ export default function App() {
       .catch(() => setHealth(null));
   }, []);
 
-  // Sync history from SQLite backend (falls back gracefully to localStorage if offline)
+  // Sync history from backend only when authenticated; clear view on logout
   const refreshHistory = useCallback(async () => {
+    if (!user) {
+      setHistory([]);
+      saveLocalHistory([]);
+      setResult(null);
+      setLastPayload(null);
+      return;
+    }
     try {
       const data = await fetchHistory();
       setHistory(data.items);
@@ -113,11 +124,11 @@ export default function App() {
     } catch {
       setHistory(loadLocalHistory());
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     refreshHistory();
-  }, [user, refreshHistory]);
+  }, [refreshHistory]);
 
   const stopStageTimer = () => {
     if (stageTimerRef.current !== null) {
@@ -178,12 +189,32 @@ export default function App() {
     [pushToast]
   );
 
+  const openAuthModal = useCallback((mode: 'login' | 'register', notice?: string) => {
+    setAuthMode(mode);
+    setAuthNotice(notice || null);
+    setAuthOpen(true);
+  }, []);
+
   const handleSubmit = (payload: LastInputPayload) => {
+    if (!user) {
+      pendingSummarizeRef.current = { payload, length: summaryLength };
+      openAuthModal('register', 'Please sign up or log in first — we will generate your summary right after.');
+      pushToast('info', 'Please sign up or log in to generate summaries.');
+      return;
+    }
     runSummarization(payload, summaryLength);
   };
 
   const handleRegenerate = (nextLength?: SummaryLength) => {
     const lengthToUse = nextLength || summaryLength;
+    if (!user) {
+      if (lastPayload) {
+        pendingSummarizeRef.current = { payload: lastPayload, length: lengthToUse };
+      }
+      openAuthModal('login', 'Please log in to regenerate this summary.');
+      pushToast('info', 'Please log in to generate summaries.');
+      return;
+    }
     if (!lastPayload) {
       pushToast('info', 'Re-enter your source content above to generate a fresh summary.');
       document.getElementById('home')?.scrollIntoView({ behavior: 'smooth' });
@@ -240,15 +271,42 @@ export default function App() {
     pushToast('info', 'Summary history cleared.');
   };
 
+  if (authLoading) {
+    return (
+      <div className="hero-grid flex min-h-screen flex-col items-center justify-center gap-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-lg shadow-blue-500/25">
+          <Sparkles className="h-6 w-6" />
+        </div>
+        <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-sky-400" />
+          <span>Loading SmartSummarizer...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <>
+        <AuthGatePage onSuccess={(msg) => pushToast('success', msg)} />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <Header
-        historyCount={history.length}
-        onOpenHistory={() => setHistoryOpen(true)}
-        onOpenAuth={(mode) => {
-          setAuthMode(mode);
-          setAuthOpen(true);
+        historyCount={user ? history.length : 0}
+        onOpenHistory={() => {
+          if (!user) {
+            openAuthModal('login', 'Please log in to view your saved summary history.');
+            pushToast('info', 'Sign in to access your summary history.');
+            return;
+          }
+          setHistoryOpen(true);
         }}
+        onOpenAuth={(mode) => openAuthModal(mode)}
       />
 
       <main className="flex-1">
@@ -260,9 +318,11 @@ export default function App() {
           summaryLength={summaryLength}
           onLengthChange={setSummaryLength}
           isLoading={isLoading}
+          isAuthenticated={Boolean(user)}
           progressStage={progressStage}
           error={error}
           onClearError={() => setError(null)}
+          onRequireAuth={openAuthModal}
           onSubmit={handleSubmit}
         />
 
@@ -306,9 +366,23 @@ export default function App() {
       <AuthModal
         open={authOpen}
         mode={authMode}
+        notice={authNotice}
         onModeChange={setAuthMode}
-        onClose={() => setAuthOpen(false)}
-        onSuccess={(msg) => pushToast('success', msg)}
+        onClose={() => {
+          setAuthOpen(false);
+          setAuthNotice(null);
+        }}
+        onSuccess={(msg) => {
+          pushToast('success', msg);
+          setAuthNotice(null);
+          const pending = pendingSummarizeRef.current;
+          if (pending) {
+            pendingSummarizeRef.current = null;
+            window.setTimeout(() => {
+              runSummarization(pending.payload, pending.length);
+            }, 80);
+          }
+        }}
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
