@@ -181,10 +181,10 @@ export function SummarizerCard({
                 aria-selected={active}
                 disabled={isLoading}
                 onClick={() => handleTabSwitch(tab.id)}
-                className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-semibold transition-all ${
+                className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-bold transition-all ${
                   active
-                    ? 'bg-white text-blue-600 shadow-sm ring-1 ring-blue-200/80 dark:bg-slate-800 dark:text-sky-400 dark:ring-sky-500/30'
-                    : 'text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-200'
+                    ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-500/30 ring-2 ring-blue-500/20 dark:from-sky-500 dark:to-blue-600'
+                    : 'border border-slate-200/70 bg-white/80 text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-sky-500/50 dark:hover:bg-slate-800 dark:hover:text-sky-300'
                 } disabled:opacity-60`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -447,10 +447,10 @@ export function SummarizerCard({
                       disabled={isLoading}
                       onClick={() => onLengthChange(opt.id)}
                       title={opt.hint}
-                      className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all sm:text-sm ${
+                      className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all sm:text-sm ${
                         selected
-                          ? 'bg-white text-blue-600 shadow-sm dark:bg-slate-900 dark:text-sky-400'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                          ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30 dark:bg-sky-500 dark:text-white'
+                          : 'text-slate-600 hover:bg-white/70 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-700/60'
                       }`}
                     >
                       {opt.label}
@@ -464,7 +464,7 @@ export function SummarizerCard({
               type="button"
               disabled={isLoading}
               onClick={handleGenerate}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-sky-500 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-all hover:from-blue-700 hover:to-sky-600 hover:shadow-xl hover:shadow-blue-500/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 sm:text-base"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 via-blue-500 to-sky-500 px-8 py-3.5 text-sm font-bold text-white shadow-xl shadow-blue-500/35 ring-4 ring-blue-500/15 transition-all hover:-translate-y-0.5 hover:from-blue-700 hover:to-sky-600 hover:shadow-2xl hover:shadow-blue-500/40 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 sm:text-base"
             >
               {isLoading ? (
                 <>

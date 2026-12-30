@@ -185,7 +185,7 @@ export function SummaryDashboard({
           <button
             type="button"
             onClick={handleCopyClick}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500/50 dark:hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-bold text-indigo-700 shadow-xs transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-indigo-100 hover:shadow-sm dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
           >
             {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
             <span>{copied ? 'Copied!' : 'Copy Summary'}</span>
@@ -195,7 +195,7 @@ export function SummaryDashboard({
             type="button"
             disabled={downloadingFormat !== null}
             onClick={() => handleDownload('txt')}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500/50 dark:hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-bold text-sky-700 shadow-xs transition-all hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-100 hover:shadow-sm disabled:opacity-60 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-300 dark:hover:bg-sky-900/60"
           >
             {downloadingFormat === 'txt' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             <span>Download as TXT</span>
@@ -205,7 +205,7 @@ export function SummaryDashboard({
             type="button"
             disabled={downloadingFormat !== null}
             onClick={() => handleDownload('pdf')}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60 dark:bg-sky-500 dark:hover:bg-sky-600"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-500/15 transition-all hover:-translate-y-0.5 hover:from-blue-700 hover:to-sky-600 hover:shadow-lg disabled:opacity-60"
           >
             {downloadingFormat === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
             <span>Download as PDF</span>
@@ -215,7 +215,7 @@ export function SummaryDashboard({
             type="button"
             disabled={isRegenerating}
             onClick={() => onRegenerate(result.summary_length)}
-            className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-60 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-sky-300 dark:hover:bg-blue-950/70"
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-700 shadow-xs transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-100 hover:shadow-sm disabled:opacity-60 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
           >
             <RefreshCw className={`h-4 w-4 ${isRegenerating ? 'animate-spin' : ''}`} />
             <span>Generate Again</span>
@@ -224,7 +224,7 @@ export function SummaryDashboard({
           <button
             type="button"
             onClick={onClear}
-            className="ml-auto inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-red-900/70 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            className="ml-auto inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50/80 px-4 py-2.5 text-sm font-bold text-red-600 shadow-xs transition-all hover:-translate-y-0.5 hover:border-red-300 hover:bg-red-100 hover:shadow-sm dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/70"
           >
             <Trash2 className="h-4 w-4" />
             <span>Clear</span>

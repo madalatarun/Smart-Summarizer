@@ -52,12 +52,12 @@ export function Header({ historyCount, onOpenHistory, onOpenAuth }: HeaderProps)
           <button
             type="button"
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-sky-400"
+            className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-semibold text-blue-700 shadow-xs transition-all hover:border-blue-300 hover:bg-blue-100 hover:shadow-sm dark:border-blue-800/70 dark:bg-blue-950/60 dark:text-sky-300 dark:hover:bg-blue-900/60"
           >
             <History className="h-4 w-4" />
             <span>History</span>
             {historyCount > 0 && (
-              <span className="ml-0.5 rounded-full bg-blue-100 px-1.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-900/50 dark:text-sky-300">
+              <span className="ml-0.5 rounded-full bg-blue-600 px-1.5 py-0.5 text-xs font-bold text-white dark:bg-sky-500">
                 {historyCount}
               </span>
             )}
@@ -85,7 +85,7 @@ export function Header({ historyCount, onOpenHistory, onOpenAuth }: HeaderProps)
                 type="button"
                 onClick={logout}
                 title="Sign out"
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-3.5 text-sm font-semibold text-red-600 shadow-xs transition-all hover:border-red-300 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/70"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Logout</span>
