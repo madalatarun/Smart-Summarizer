@@ -16,21 +16,13 @@ function normalizeApiBase(raw: string | undefined): string {
 }
 
 function resolveApiBase(): string {
-  // On Vercel deployments, route /api/* through vercel.json same-origin rewrite proxy
-  // so browser requests never fail due to Render CORS preflight rejections.
-  if (
-    typeof window !== 'undefined' &&
-    window.location.hostname.endsWith('.vercel.app')
-  ) {
-    return '';
-  }
-
   const configured = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
   if (configured) return configured;
 
   if (import.meta.env.DEV) return DEFAULT_DEV_API_BASE;
 
-  // Empty string uses same-origin /api/* when a reverse proxy is configured.
+  // Call Render directly in production so long YouTube videos & large PDFs
+  // do not hit Vercel's proxy timeout (Render CORS allows *.vercel.app origins).
   return DEFAULT_PROD_API_BASE;
 }
 
@@ -67,8 +59,14 @@ async function parseError(response: Response): Promise<string> {
   } catch {
     // non-json response
   }
+  if (response.status === 504) {
+    return 'The request timed out while processing long content. Please try Short length or retry in a moment.';
+  }
+  if (response.status === 502 || response.status === 503) {
+    return 'The backend is temporarily busy or waking up. Please wait a few seconds and try again.';
+  }
   if (response.status === 0 || response.status >= 500) {
-    return 'The server encountered an error. Please ensure the backend is running and try again.';
+    return 'The server encountered an unexpected error. Please try again in a moment.';
   }
   return `Request failed with status ${response.status}.`;
 }
