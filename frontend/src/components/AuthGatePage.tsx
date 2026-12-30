@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, Loader2, Moon, Sparkles, Sun } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, Moon, Sparkles, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
@@ -16,10 +16,12 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
     if (mode === 'register' && name.trim().length < 2) {
       return setError('Please enter your full name (at least 2 characters).');
     }
@@ -37,7 +39,10 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
         onSuccess('Welcome back! Your SmartSummarizer workspace is ready.');
       } else {
         await register(name.trim(), email.trim(), password);
-        onSuccess('Account created! Welcome to SmartSummarizer.');
+        setName('');
+        setPassword('');
+        setMode('login');
+        setSuccessMessage('Account created successfully! Please log in to continue.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed. Please try again.');
@@ -79,6 +84,7 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
             type="button"
             onClick={() => {
               setError(null);
+              setSuccessMessage(null);
               setMode('login');
             }}
             className={`rounded-xl py-2.5 text-sm font-bold transition-all ${
@@ -93,6 +99,7 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
             type="button"
             onClick={() => {
               setError(null);
+              setSuccessMessage(null);
               setMode('register');
             }}
             className={`rounded-xl py-2.5 text-sm font-bold transition-all ${
@@ -155,6 +162,16 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-sky-400"
             />
           </div>
+
+          {successMessage && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-300"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{successMessage}</span>
+            </div>
+          )}
 
           {error && (
             <div

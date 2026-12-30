@@ -39,9 +39,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (name: string, email: string, password: string) => {
-    const res = await registerUser(name, email, password);
-    setAuthToken(res.access_token);
-    setUser(res.user);
+    await registerUser(name, email, password);
+    // Keep the user signed out after sign-up so they log in explicitly on the Login page.
+    setAuthToken(null);
+    setUser(null);
   }, []);
 
   const logout = useCallback(() => {

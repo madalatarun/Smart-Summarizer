@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, Loader2, Sparkles, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, Sparkles, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 interface AuthModalProps {
@@ -18,12 +18,14 @@ export function AuthModal({ open, mode, notice, onModeChange, onClose, onSuccess
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   if (!open) return null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
     if (mode === 'register' && name.trim().length < 2) {
       return setError('Please enter your full name (at least 2 characters).');
     }
@@ -39,14 +41,17 @@ export function AuthModal({ open, mode, notice, onModeChange, onClose, onSuccess
       if (mode === 'login') {
         await login(email.trim(), password);
         onSuccess('Welcome back! Your saved summaries are synced.');
+        setName('');
+        setEmail('');
+        setPassword('');
+        onClose();
       } else {
         await register(name.trim(), email.trim(), password);
-        onSuccess('Account created! Your summaries will now save to your profile.');
+        setName('');
+        setPassword('');
+        onModeChange('login');
+        setSuccessMessage('Account created successfully! Please log in to continue.');
       }
-      setName('');
-      setEmail('');
-      setPassword('');
-      onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed.');
     } finally {
@@ -145,6 +150,13 @@ export function AuthModal({ open, mode, notice, onModeChange, onClose, onSuccess
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </div>
+
+          {successMessage && (
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{successMessage}</span>
+            </div>
+          )}
 
           {error && (
             <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-300">
