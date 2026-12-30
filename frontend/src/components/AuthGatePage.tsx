@@ -23,6 +23,7 @@ interface AuthGatePageProps {
 
 interface PasswordInputProps {
   id: string;
+  name: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -33,6 +34,7 @@ interface PasswordInputProps {
 
 function PasswordField({
   id,
+  name,
   label,
   value,
   onChange,
@@ -53,6 +55,7 @@ function PasswordField({
       <div className="relative mt-1">
         <input
           id={id}
+          name={name}
           type={visible ? 'text' : 'password'}
           required
           value={value}
@@ -290,7 +293,7 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form method="post" action="#" onSubmit={handleSubmit} className="mt-5 space-y-4">
           {mode === 'register' && (
             <div>
               <label htmlFor="gate-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -298,6 +301,7 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
               </label>
               <input
                 id="gate-name"
+                name="name"
                 type="text"
                 required
                 value={name}
@@ -318,12 +322,13 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
                 <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   id="gate-email"
+                  name={mode === 'login' ? 'username' : 'email'}
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  autoComplete="email"
+                  autoComplete={mode === 'login' ? 'username' : 'email'}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3.5 pl-10 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-sky-400"
                 />
               </div>
@@ -352,6 +357,7 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
           {(mode === 'login' || mode === 'register') && (
             <PasswordField
               id="gate-password"
+              name="password"
               label="Password"
               value={password}
               onChange={setPassword}
@@ -375,6 +381,7 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
             <>
               <PasswordField
                 id="gate-new-password"
+                name="new-password"
                 label="New Password"
                 value={password}
                 onChange={setPassword}
@@ -383,6 +390,7 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
               />
               <PasswordField
                 id="gate-confirm-password"
+                name="confirm-password"
                 label="Confirm New Password"
                 value={confirmPassword}
                 onChange={setConfirmPassword}

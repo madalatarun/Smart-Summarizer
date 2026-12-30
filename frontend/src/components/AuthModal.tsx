@@ -104,7 +104,7 @@ export function AuthModal({ open, mode, notice, onModeChange, onClose, onSuccess
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form method="post" action="#" onSubmit={handleSubmit} className="mt-5 space-y-4">
           {mode === 'register' && (
             <div>
               <label htmlFor="auth-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -112,7 +112,9 @@ export function AuthModal({ open, mode, notice, onModeChange, onClose, onSuccess
               </label>
               <input
                 id="auth-name"
+                name="name"
                 type="text"
+                autoComplete="name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -128,7 +130,9 @@ export function AuthModal({ open, mode, notice, onModeChange, onClose, onSuccess
             </label>
             <input
               id="auth-email"
+              name={mode === 'login' ? 'username' : 'email'}
               type="email"
+              autoComplete={mode === 'login' ? 'username' : 'email'}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -144,7 +148,9 @@ export function AuthModal({ open, mode, notice, onModeChange, onClose, onSuccess
             <div className="relative mt-1">
               <input
                 id="auth-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

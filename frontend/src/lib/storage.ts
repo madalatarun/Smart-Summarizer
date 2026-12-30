@@ -7,7 +7,9 @@ const CLIENT_ID_KEY = 'smartsummarizer_client_id';
 
 export function getAuthToken(): string | null {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    // Clear any legacy persistent token so closing the tab/browser requires logging in again.
+    localStorage.removeItem(TOKEN_KEY);
+    return sessionStorage.getItem(TOKEN_KEY);
   } catch {
     return null;
   }
@@ -15,10 +17,11 @@ export function getAuthToken(): string | null {
 
 export function setAuthToken(token: string | null): void {
   try {
+    localStorage.removeItem(TOKEN_KEY);
     if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.setItem(TOKEN_KEY, token);
     } else {
-      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
     }
   } catch {
     // ignore storage errors
