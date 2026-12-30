@@ -122,6 +122,21 @@ class UserLoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=128)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    email: Optional[EmailStr] = None
+    token: Optional[str] = Field(default=None, max_length=256)
+    code: Optional[str] = Field(default=None, max_length=12)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class MessageResponse(BaseModel):
+    message: str
+
+
 class UserResponse(BaseModel):
     id: str
     name: str

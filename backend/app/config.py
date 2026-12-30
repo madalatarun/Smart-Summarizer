@@ -29,6 +29,15 @@ class Settings(BaseSettings):
 
     # CORS
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,https://smart-summarizer-inky.vercel.app"
+    frontend_url: str = "https://smart-summarizer-inky.vercel.app"
+
+    # SMTP Email (required for forgot-password email delivery)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_use_tls: bool = True
 
     # Extraction & safety limits
     max_pdf_size_mb: int = 20
@@ -50,6 +59,15 @@ class Settings(BaseSettings):
     def gemini_configured(self) -> bool:
         key = self.gemini_api_key.strip()
         return bool(key) and key != "your_gemini_api_key_here"
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(
+            self.smtp_host.strip()
+            and self.smtp_username.strip()
+            and self.smtp_password.strip()
+            and (self.smtp_from_email.strip() or self.smtp_username.strip())
+        )
 
 
 @lru_cache

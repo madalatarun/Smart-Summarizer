@@ -222,3 +222,24 @@ export function fetchCurrentUser(): Promise<User> {
     headers: buildHeaders(false),
   });
 }
+
+export function requestPasswordReset(email: string): Promise<{ message: string }> {
+  return request<{ message: string }>('/api/auth/forgot-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function resetPassword(payload: {
+  email?: string;
+  token?: string;
+  code?: string;
+  new_password: string;
+}): Promise<{ message: string }> {
+  return request<{ message: string }>('/api/auth/reset-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
