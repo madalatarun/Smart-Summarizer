@@ -12,16 +12,34 @@ from youtube_transcript_api._errors import (
     VideoUnavailable,
 )
 
+try:
+    from youtube_transcript_api._errors import IpBlocked  # type: ignore[attr-defined]
+except ImportError:  # pragma: no cover - older library versions
+    IpBlocked = RequestBlocked  # type: ignore[misc,assignment]
+
 VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
 class YouTubeExtractionError(Exception):
     """Raised when a YouTube URL is invalid or its transcript cannot be extracted."""
 
-    def __init__(self, message: str, status_code: int = 400):
+    def __init__(
+        self,
+        message: str,
+        status_code: int = 400,
+        *,
+        fallback_eligible: bool = False,
+        video_id: Optional[str] = None,
+        canonical_url: Optional[str] = None,
+        title: Optional[str] = None,
+    ):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
+        self.fallback_eligible = fallback_eligible
+        self.video_id = video_id
+        self.canonical_url = canonical_url
+        self.title = title
 
 
 @dataclass
@@ -134,7 +152,7 @@ def _fetch_transcript_segments(video_id: str) -> tuple[List[dict], str]:
             language = getattr(chosen, "language", "Unknown") or "Unknown"
             segments = [_normalize_snippet(s) for s in raw]
             return [s for s in segments if s["text"]], language
-        except (TranscriptsDisabled, NoTranscriptFound, VideoUnavailable, RequestBlocked):
+        except (TranscriptsDisabled, NoTranscriptFound, VideoUnavailable, RequestBlocked, IpBlocked):
             raise
         except Exception:
             # Fall back to direct fetch
@@ -179,21 +197,34 @@ def extract_youtube_content(url: str, max_chars: int = 120000) -> YouTubeExtract
         raise YouTubeExtractionError(
             f"Captions/transcripts are disabled for \"{title}\". Try pasting the video notes or transcript into the Text tab.",
             status_code=422,
+            fallback_eligible=True,
+            video_id=video_id,
+            canonical_url=canonical_url,
+            title=title,
         ) from exc
     except NoTranscriptFound as exc:
         raise YouTubeExtractionError(
             f"No transcript was found for \"{title}\". This video may not have captions enabled.",
             status_code=422,
+            fallback_eligible=True,
+            video_id=video_id,
+            canonical_url=canonical_url,
+            title=title,
         ) from exc
     except VideoUnavailable as exc:
         raise YouTubeExtractionError(
             "This YouTube video is unavailable, private, or has been removed.",
             status_code=404,
+            fallback_eligible=False,
         ) from exc
-    except RequestBlocked as exc:
+    except (RequestBlocked, IpBlocked) as exc:
         raise YouTubeExtractionError(
             "YouTube temporarily blocked transcript retrieval from this server. Please try again later or paste the transcript in the Text tab.",
             status_code=503,
+            fallback_eligible=True,
+            video_id=video_id,
+            canonical_url=canonical_url,
+            title=title,
         ) from exc
     except YouTubeExtractionError:
         raise
@@ -201,12 +232,20 @@ def extract_youtube_content(url: str, max_chars: int = 120000) -> YouTubeExtract
         raise YouTubeExtractionError(
             f"Could not extract a transcript for this video ({type(exc).__name__}). It may lack captions or be restricted.",
             status_code=422,
+            fallback_eligible=True,
+            video_id=video_id,
+            canonical_url=canonical_url,
+            title=title,
         ) from exc
 
     if not segments:
         raise YouTubeExtractionError(
             f"The transcript for \"{title}\" appears to be empty.",
             status_code=422,
+            fallback_eligible=True,
+            video_id=video_id,
+            canonical_url=canonical_url,
+            title=title,
         )
 
     plain_text = " ".join(s["text"] for s in segments)

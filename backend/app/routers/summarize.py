@@ -21,6 +21,7 @@ from app.services.gemini_service import (
     GeminiServiceError,
     compute_word_and_reading_stats,
     summarize_with_gemini,
+    summarize_youtube_url_with_gemini,
 )
 from app.services.pdf_service import PdfExtractionError, extract_pdf_content
 from app.services.web_service import WebExtractionError, extract_webpage_content
@@ -111,6 +112,24 @@ def summarize_youtube(
     try:
         extracted = extract_youtube_content(payload.url, max_chars=settings.max_text_chars)
     except YouTubeExtractionError as exc:
+        # Tier 2 fallback: when cloud IP is blocked from scraping captions or a video
+        # lacks captions, summarize the public YouTube URL natively via Gemini.
+        if exc.fallback_eligible and exc.canonical_url and settings.gemini_configured:
+            try:
+                ai_result, model_used = summarize_youtube_url_with_gemini(
+                    settings=settings,
+                    canonical_url=exc.canonical_url,
+                    length=payload.length,
+                    title_hint=exc.title,
+                )
+            except GeminiServiceError as gem_exc:
+                raise HTTPException(status_code=gem_exc.status_code, detail=gem_exc.message) from gem_exc
+
+            stats = compute_word_and_reading_stats("", ai_result.summary)
+            record = _persist_summary(
+                db, user, x_client_id, "youtube", exc.canonical_url, payload.length, ai_result, stats, model_used
+            )
+            return _serialize_record(record)
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
     try:

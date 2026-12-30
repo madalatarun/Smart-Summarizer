@@ -190,27 +190,10 @@ def _is_retryable_or_fallback_error(exc: Exception) -> bool:
     )
 
 
-def summarize_with_gemini(
+def _run_gemini_structured_call(
     settings: Settings,
-    source_type: SourceType,
-    content: str,
-    length: SummaryLength = "medium",
-    title_hint: Optional[str] = None,
+    contents,
 ) -> tuple[GeminiStructuredSummary, str]:
-    if not settings.gemini_configured:
-        raise GeminiServiceError(
-            "GEMINI_API_KEY is not configured on the backend server. "
-            "Add your Google Gemini API key to backend/.env and restart the backend.",
-            status_code=503,
-        )
-
-    prompt = _build_prompt(
-        source_type=source_type,
-        content=content,
-        length=length,
-        title_hint=title_hint,
-    )
-
     api_key = settings.gemini_api_key.strip()
     client = genai.Client(api_key=api_key)
     config = types.GenerateContentConfig(
@@ -228,7 +211,7 @@ def summarize_with_gemini(
         try:
             response = client.models.generate_content(
                 model=model_name,
-                contents=prompt,
+                contents=contents,
                 config=config,
             )
             used_model = model_name
@@ -289,6 +272,71 @@ def summarize_with_gemini(
     result.timestamps = fixed_timestamps
 
     return result, used_model
+
+
+def summarize_with_gemini(
+    settings: Settings,
+    source_type: SourceType,
+    content: str,
+    length: SummaryLength = "medium",
+    title_hint: Optional[str] = None,
+) -> tuple[GeminiStructuredSummary, str]:
+    if not settings.gemini_configured:
+        raise GeminiServiceError(
+            "GEMINI_API_KEY is not configured on the backend server. "
+            "Add your Google Gemini API key to backend/.env and restart the backend.",
+            status_code=503,
+        )
+
+    prompt = _build_prompt(
+        source_type=source_type,
+        content=content,
+        length=length,
+        title_hint=title_hint,
+    )
+    return _run_gemini_structured_call(settings, prompt)
+
+
+def summarize_youtube_url_with_gemini(
+    settings: Settings,
+    canonical_url: str,
+    length: SummaryLength = "medium",
+    title_hint: Optional[str] = None,
+) -> tuple[GeminiStructuredSummary, str]:
+    """Summarize a public YouTube URL natively via Gemini multimodal video input."""
+    if not settings.gemini_configured:
+        raise GeminiServiceError(
+            "GEMINI_API_KEY is not configured on the backend server. "
+            "Add your Google Gemini API key to backend/.env and restart the backend.",
+            status_code=503,
+        )
+
+    length_instruction = LENGTH_GUIDE[length]
+    title_line = (
+        f'Suggested title: "{title_hint}". Use or lightly refine it if accurate.'
+        if title_hint
+        else "Generate a crisp, accurate `title` that reflects the video's topic."
+    )
+    prompt = f"""You are SmartSummarizer, an expert AI content simplifier and editor.
+
+Analyze the attached public YouTube video directly from its actual spoken audio and visual content.
+
+STRICT RULES:
+1. Rely ONLY on facts explicitly present in the video. Never invent, extrapolate, or add outside facts.
+2. Write in clear, simple, natural English suitable for a general reader.
+3. Eliminate filler, greetings, sponsorships, repetition, and fluff.
+4. Keep names, numbers, dates, and technical accuracy exact.
+5. Follow the requested length strictly: {length_instruction}
+6. {title_line}
+7. Populate `timestamps` with 4 to 8 accurate topic milestones formatted as MM:SS (or H:MM:SS) with exact integer `seconds`.
+8. Leave `sections` and `definitions` empty unless the video explicitly teaches structured sections or technical terms.
+9. Return strictly valid JSON matching the requested schema.
+"""
+    contents = [
+        types.Part(file_data=types.FileData(file_uri=canonical_url)),
+        prompt,
+    ]
+    return _run_gemini_structured_call(settings, contents)
 
 
 def compute_word_and_reading_stats(original_text: str, summary_text: str) -> dict:

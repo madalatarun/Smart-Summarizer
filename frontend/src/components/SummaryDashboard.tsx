@@ -139,7 +139,13 @@ export function SummaryDashboard({
             )}
 
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              {result.original_word_count.toLocaleString()} original words ({result.original_reading_time_minutes} min) &rarr;{' '}
+              {result.original_word_count > 0 ? (
+                <>
+                  {result.original_word_count.toLocaleString()} original words ({result.original_reading_time_minutes} min) &rarr;{' '}
+                </>
+              ) : (
+                <>Direct AI video analysis &rarr;{' '}</>
+              )}
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 {result.summary_word_count.toLocaleString()} summary words
               </span>
