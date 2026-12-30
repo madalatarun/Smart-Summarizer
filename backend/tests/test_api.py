@@ -14,7 +14,11 @@ from app.config import get_settings  # noqa: E402
 from app.database import Base, engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.schemas import DefinitionItem, SectionSummaryItem, TimestampItem  # noqa: E402
-from app.services.gemini_service import GeminiStructuredSummary  # noqa: E402
+from app.services.gemini_service import (  # noqa: E402
+    FALLBACK_GEMINI_MODELS,
+    GeminiStructuredSummary,
+    _candidate_models,
+)
 from app.services.pdf_service import PdfExtractionError, extract_pdf_content  # noqa: E402
 from app.services.web_service import WebExtractionError, extract_text_from_html, validate_public_url  # noqa: E402
 from app.services.youtube_service import YouTubeExtractionError, extract_video_id, format_timestamp  # noqa: E402
@@ -70,6 +74,24 @@ def test_health_endpoint(client: TestClient):
     assert data["status"] == "ok"
     assert data["gemini_configured"] is False
     assert data["database_dialect"] == "sqlite"
+
+
+def test_cors_origin_configuration_always_includes_deployed_frontend():
+    get_settings.cache_clear()
+    settings = get_settings()
+    settings.cors_origins = "https://example.com"
+
+    assert "https://example.com" in settings.cors_origin_list
+    assert "https://smart-summarizer-inky.vercel.app" in settings.cors_origin_list
+
+
+def test_gemini_model_candidates_use_stable_model_names():
+    candidates = _candidate_models("gemini-2.5-flash-lite")
+
+    assert candidates[0] == "gemini-2.5-flash-lite"
+    assert len(candidates) == len(set(candidates))
+    assert set(FALLBACK_GEMINI_MODELS).issubset(set(candidates))
+    assert all(not model.startswith("gemini-3.") for model in candidates)
 
 
 def test_youtube_url_parsing():

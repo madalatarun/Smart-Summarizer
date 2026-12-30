@@ -148,10 +148,11 @@ def _timestamp_to_seconds(ts: str) -> int:
 
 
 FALLBACK_GEMINI_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.5-flash",
-    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
 ]
+
+GEMINI_ATTEMPTS_PER_MODEL = 2
 
 
 def _candidate_models(primary_model: str) -> List[str]:
@@ -165,8 +166,8 @@ def _candidate_models(primary_model: str) -> List[str]:
 def _is_retryable_or_fallback_error(exc: Exception) -> bool:
     err_name = type(exc).__name__.lower()
     lower_err = str(exc).lower()
-    code = getattr(exc, "code", None)
-    if code in (404, 429, 500, 502, 503, 504):
+    code = _exception_code(exc)
+    if code in (404, 500, 502, 503, 504):
         return True
     if "servererror" in err_name:
         return True
@@ -182,12 +183,34 @@ def _is_retryable_or_fallback_error(exc: Exception) -> bool:
             "internal",
             "not found",
             "no longer available",
-            "quota",
-            "429",
-            "rate limit",
-            "resource_exhausted",
         )
     )
+
+
+def _exception_code(exc: Exception) -> Optional[int]:
+    code = getattr(exc, "code", None)
+    if code is not None:
+        try:
+            return int(code)
+        except (TypeError, ValueError):
+            pass
+
+    status_code = getattr(exc, "status_code", None)
+    if status_code is not None:
+        try:
+            return int(status_code)
+        except (TypeError, ValueError):
+            pass
+
+    response = getattr(exc, "response", None)
+    response_status = getattr(response, "status_code", None)
+    if response_status is not None:
+        try:
+            return int(response_status)
+        except (TypeError, ValueError):
+            pass
+
+    return None
 
 
 def summarize_with_gemini(
@@ -224,32 +247,59 @@ def summarize_with_gemini(
     used_model = settings.gemini_model
     last_exc: Optional[Exception] = None
 
-    for idx, model_name in enumerate(candidates):
-        try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=config,
-            )
-            used_model = model_name
+    for model_name in candidates:
+        should_fallback = False
+        for attempt in range(GEMINI_ATTEMPTS_PER_MODEL):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=config,
+                )
+                used_model = model_name
+                break
+            except Exception as exc:
+                last_exc = exc
+                lower_err = str(exc).lower()
+                code = _exception_code(exc)
+                if (
+                    "api key" in lower_err
+                    or "api_key" in lower_err
+                    or code in (401, 403)
+                    or "401" in lower_err
+                    or "403" in lower_err
+                    or "permission" in lower_err
+                    or "forbidden" in lower_err
+                ):
+                    raise GeminiServiceError(
+                        "Invalid or unauthorized Gemini API key. Please verify GEMINI_API_KEY in backend environment variables.",
+                        status_code=502,
+                    ) from exc
+
+                code = _exception_code(exc)
+                lower_err = str(exc).lower()
+                is_quota_error = code == 429 or any(
+                    token in lower_err
+                    for token in ("429", "quota", "rate limit", "resource_exhausted")
+                )
+                if is_quota_error:
+                    break
+
+                should_fallback = _is_retryable_or_fallback_error(exc)
+                if should_fallback and attempt < GEMINI_ATTEMPTS_PER_MODEL - 1:
+                    time.sleep(0.5)
+                    continue
+                break
+
+        if response is not None:
             break
-        except Exception as exc:
-            last_exc = exc
-            lower_err = str(exc).lower()
-            if "api key" in lower_err or "api_key" in lower_err or "401" in lower_err or "permission" in lower_err:
-                raise GeminiServiceError(
-                    "Invalid or unauthorized Gemini API key. Please verify GEMINI_API_KEY in backend environment variables.",
-                    status_code=502,
-                ) from exc
-            if idx < len(candidates) - 1 and _is_retryable_or_fallback_error(exc):
-                time.sleep(0.5)
-                continue
+        if not should_fallback:
             break
 
     if response is None:
         exc = last_exc or RuntimeError("Unknown Gemini error")
         lower_err = str(exc).lower()
-        code = getattr(exc, "code", None)
+        code = _exception_code(exc)
         if code == 429 or "quota" in lower_err or "429" in lower_err or "rate limit" in lower_err or "resource_exhausted" in lower_err:
             raise GeminiServiceError(
                 "Gemini API rate limit or quota exceeded. Please wait a moment and try again.",
@@ -284,7 +334,8 @@ def summarize_with_gemini(
     # Ensure timestamp seconds match formatted time strings reliably
     fixed_timestamps: List[TimestampItem] = []
     for item in result.timestamps:
-        secs = item.seconds if item.seconds > 0 else _timestamp_to_seconds(item.time)
+        parsed_seconds = _timestamp_to_seconds(item.time)
+        secs = parsed_seconds if parsed_seconds > 0 else item.seconds
         fixed_timestamps.append(TimestampItem(time=item.time, seconds=secs, topic=item.topic))
     result.timestamps = fixed_timestamps
 

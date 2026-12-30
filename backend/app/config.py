@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     # Gemini AI
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_model: str = "gemini-2.5-flash-lite"
 
     # Auth / Security
     jwt_secret_key: str = "dev-only-insecure-secret-change-in-production-32bytes"
