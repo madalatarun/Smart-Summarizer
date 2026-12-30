@@ -15,9 +15,26 @@ function normalizeApiBase(raw: string | undefined): string {
   return cleaned.replace(/\/api$/i, '');
 }
 
-const API_BASE =
-  normalizeApiBase(import.meta.env.VITE_API_BASE_URL) ||
-  (import.meta.env.DEV ? DEFAULT_DEV_API_BASE : DEFAULT_PROD_API_BASE);
+function resolveApiBase(): string {
+  // On Vercel deployments, route /api/* through vercel.json same-origin rewrite proxy
+  // so browser requests never fail due to Render CORS preflight rejections.
+  if (
+    typeof window !== 'undefined' &&
+    window.location.hostname.endsWith('.vercel.app')
+  ) {
+    return '';
+  }
+
+  const configured = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
+  if (configured) return configured;
+
+  if (import.meta.env.DEV) return DEFAULT_DEV_API_BASE;
+
+  // Empty string uses same-origin /api/* when a reverse proxy is configured.
+  return DEFAULT_PROD_API_BASE;
+}
+
+const API_BASE = resolveApiBase();
 
 export class ApiError extends Error {
   status: number;
