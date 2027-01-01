@@ -4,6 +4,35 @@ const TOKEN_KEY = 'smartsummarizer_token';
 const THEME_KEY = 'smartsummarizer_theme';
 const HISTORY_KEY = 'smartsummarizer_history';
 const CLIENT_ID_KEY = 'smartsummarizer_client_id';
+const HAS_ACCOUNT_KEY = 'smartsummarizer_has_account';
+const LAST_EMAIL_KEY = 'smartsummarizer_last_email';
+
+export function hasSignedUpBefore(): boolean {
+  try {
+    return localStorage.getItem(HAS_ACCOUNT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function getRememberedEmail(): string {
+  try {
+    return localStorage.getItem(LAST_EMAIL_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function markHasSignedUp(email?: string): void {
+  try {
+    localStorage.setItem(HAS_ACCOUNT_KEY, '1');
+    if (email && email.trim()) {
+      localStorage.setItem(LAST_EMAIL_KEY, email.trim().toLowerCase());
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function getAuthToken(): string | null {
   try {

@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { requestPasswordReset, resetPassword } from '../lib/api';
+import { getRememberedEmail, hasSignedUpBefore, markHasSignedUp } from '../lib/storage';
 
 type AuthViewMode = 'login' | 'register' | 'forgot' | 'reset';
 
@@ -81,9 +82,10 @@ function PasswordField({
 export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
   const { login, register } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [isReturningUser, setIsReturningUser] = useState<boolean>(() => hasSignedUpBefore());
   const [mode, setMode] = useState<AuthViewMode>('login');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState<string>(() => getRememberedEmail());
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetCode, setResetCode] = useState('');
@@ -199,9 +201,13 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
     try {
       if (mode === 'login') {
         await login(email.trim(), password);
+        markHasSignedUp(email);
+        setIsReturningUser(true);
         onSuccess('Welcome back! Your SmartSummarizer workspace is ready.');
       } else {
         await register(name.trim(), email.trim(), password);
+        markHasSignedUp(email);
+        setIsReturningUser(true);
         setName('');
         setPassword('');
         setMode('login');
@@ -221,7 +227,9 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
         ? resetToken
           ? 'Choose a strong new password for your account'
           : 'Enter the 6-digit code from your email and a new password'
-        : 'Sign in or create an account to continue';
+        : isReturningUser && mode === 'login'
+          ? 'Welcome back — log in to continue'
+          : 'Sign in or create an account to continue';
 
   return (
     <div className="hero-grid flex min-h-screen flex-col items-center justify-center px-4 py-10">
@@ -248,8 +256,8 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
           <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">{subtitle}</p>
         </div>
 
-        {/* Highlighted Login / Sign Up Switcher (shown on login & register views) */}
-        {(mode === 'login' || mode === 'register') && (
+        {/* Show Login/Sign Up switcher only for first-time users (returning users see Login only) */}
+        {((mode === 'login' && !isReturningUser) || mode === 'register') && (
           <div className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-800">
             <button
               type="button"
@@ -440,7 +448,11 @@ export function AuthGatePage({ onSuccess }: AuthGatePageProps) {
 
         {(mode === 'login' || mode === 'register') && (
           <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
-            {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}{' '}
+            {mode === 'login'
+              ? isReturningUser
+                ? 'New user?'
+                : "Don't have an account?"
+              : 'Already have an account?'}{' '}
             <button
               type="button"
               onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
